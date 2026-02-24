@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 408 — Session Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:      #0f1117;
+    --card:    #1a1d27;
+    --border:  #2a2d3a;
+    --text:    #e4e4e7;
+    --muted:   #9ca3af;
+    --accent:  #22c55e;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --red:     #ef4444;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .header h1 span { color: var(--accent); }
+  .header .date {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* Stat cards */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card .accent-bar { position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+  .stat-card .label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+  .stat-card .value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .stat-card .sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.35rem;
+  }
+
+  /* Section divider */
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 2rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Chart cards */
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  @media (max-width: 900px) {
+    .charts { grid-template-columns: 1fr; }
+  }
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .chart-card h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--muted);
+  }
+  .chart-card canvas {
+    width: 100% !important;
+    max-height: 320px;
+  }
+
+  /* Loading / error */
+  .msg {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+  .msg.error { color: var(--red); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="msg" id="loading">Loading session data...</div>
+</div>
+
+<script>
+// Session data is embedded here by Python at build time
+/*__SESSION_DATA__*/
+
+function fmtDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+function render(data) {
+  const app = document.getElementById('app');
+  const tl = data.timeline || [];
+
+  const avgWait = data.avg_wait_sec || 0;
+  const peakWait = data.peak_wait_sec || 0;
+  const avgThroughput = data.avg_throughput_pm || 0;
+
+  function fmtWait(sec) {
+    if (sec <= 0) return '—';
+    if (sec < 60) return sec.toFixed(0) + 's';
+    return (sec / 60).toFixed(1) + 'm';
+  }
+
+  app.innerHTML = `
+    <div class="header">
+      <h1>ENGR 408 <span>| Airport Queue Analytics</span></h1>
+      <div class="date">${data.date || 'Unknown date'}</div>
+    </div>
+
+    <div class="section-title">Detection Summary</div>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="accent-bar" style="background:var(--accent)"></div>
+        <div class="label">Total Unique People</div>
+        <div class="value" style="color:var(--accent)">${data.total_unique}</div>
+        <div class="sub">Confirmed detections</div>
+      </div>
+      <div class="stat-card">
+        <div class="accent-bar" style="background:var(--accent2)"></div>
+        <div class="label">Peak In Frame</div>
+        <div class="value" style="color:var(--accent2)">${data.peak_in_frame}</div>
+        <div class="sub">Most people at once</div>
+      </div>
+      <div class="stat-card">
+        <div class="accent-bar" style="background:var(--accent3)"></div>
+        <div class="label">Session Duration</div>
+        <div class="value" style="color:var(--accent3)">${fmtDuration(data.duration_sec)}</div>
+        <div class="sub">${data.duration_sec}s total</div>
+      </div>
+      <div class="stat-card">
+        <div class="accent-bar" style="background:var(--muted)"></div>
+        <div class="label">Avg FPS</div>
+        <div class="value" style="color:var(--text)">${data.avg_fps}</div>
+        <div class="sub">Frames per second</div>
+      </div>
+    </div>
+
+    <div class="section-title">Wait Time Estimates (Little's Law)</div>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="accent-bar" style="background:var(--red)"></div>
+        <div class="label">Avg Estimated Wait</div>
+        <div class="value" style="color:var(--red)">${fmtWait(avgWait)}</div>
+        <div class="sub">Mean wait across session</div>
+      </div>
+      <div class="stat-card">
+        <div class="accent-bar" style="background:#f97316"></div>
+        <div class="label">Peak Estimated Wait</div>
+        <div class="value" style="color:#f97316">${fmtWait(peakWait)}</div>
+        <div class="sub">Longest estimated wait</div>
+      </div>
+      <div class="stat-card">
+        <div class="accent-bar" style="background:#8b5cf6"></div>
+        <div class="label">Avg Throughput</div>
+        <div class="value" style="color:#8b5cf6">${avgThroughput}</div>
+        <div class="sub">People processed / min</div>
+      </div>
+    </div>
+
+    <div class="section-title">Time-Series Data</div>
+    <div class="charts">
+      <div class="chart-card">
+        <h2>People In Frame (Queue Length)</h2>
+        <canvas id="chartInFrame"></canvas>
+      </div>
+      <div class="chart-card">
+        <h2>Cumulative Unique Count</h2>
+        <canvas id="chartTotal"></canvas>
+      </div>
+      <div class="chart-card">
+        <h2>Estimated Wait Time</h2>
+        <canvas id="chartWait"></canvas>
+      </div>
+      <div class="chart-card">
+        <h2>Throughput (people/min)</h2>
+        <canvas id="chartThroughput"></canvas>
+      </div>
+    </div>
+  `;
+
+  // t is already a clock-time string like "12:40:05 PM"
+  const labels = tl.map(p => p.t);
+  const inFrameData = tl.map(p => p.in_frame);
+  const totalData = tl.map(p => p.total);
+
+  const gridColor = 'rgba(255,255,255,0.06)';
+  const tickColor = '#9ca3af';
+
+  // -- In-Frame chart -----------------------------------------------
+  new Chart(document.getElementById('chartInFrame'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'People in Frame',
+        data: inFrameData,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.15)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: tickColor, maxTicksLimit: 12 },
+          grid: { color: gridColor },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: tickColor, stepSize: 1 },
+          grid: { color: gridColor },
+        }
+      }
+    }
+  });
+
+  // -- Cumulative chart ---------------------------------------------
+  new Chart(document.getElementById('chartTotal'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Total Unique People',
+        data: totalData,
+        borderColor: '#22c55e',
+        backgroundColor: 'rgba(34,197,94,0.15)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: tickColor, maxTicksLimit: 12 },
+          grid: { color: gridColor },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: tickColor, stepSize: 1 },
+          grid: { color: gridColor },
+        }
+      }
+    }
+  });
+
+  // -- Wait Time chart ----------------------------------------------
+  const waitData = tl.map(p => p.est_wait || 0);
+  new Chart(document.getElementById('chartWait'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Est. Wait (sec)',
+        data: waitData,
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239,68,68,0.15)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: tickColor, maxTicksLimit: 12 },
+          grid: { color: gridColor },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: tickColor,
+            callback: v => v < 60 ? v + 's' : (v/60).toFixed(1) + 'm',
+          },
+          grid: { color: gridColor },
+        }
+      }
+    }
+  });
+
+  // -- Throughput chart ---------------------------------------------
+  const tpData = tl.map(p => p.throughput_pm || 0);
+  new Chart(document.getElementById('chartThroughput'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Throughput (people/min)',
+        data: tpData,
+        borderColor: '#8b5cf6',
+        backgroundColor: 'rgba(139,92,246,0.15)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: tickColor, maxTicksLimit: 12 },
+          grid: { color: gridColor },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: tickColor },
+          grid: { color: gridColor },
+        }
+      }
+    }
+  });
+}
+
+// -- Boot -----------------------------------------------------------
+if (typeof SESSION_DATA !== 'undefined') {
+  render(SESSION_DATA);
+} else {
+  document.getElementById('loading').className = 'msg error';
+  document.getElementById('loading').textContent =
+    'No session data found. Run the people counter first, then click STOP.';
+}
+</script>
+</body>
+</html>

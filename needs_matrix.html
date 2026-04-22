@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 408 — Customer Needs Analysis</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .container {
+    max-width: 960px;
+    width: 100%;
+  }
+
+  .title-bar {
+    background: linear-gradient(135deg, #1e3a5f, #1e40af);
+    border-radius: 16px 16px 0 0;
+    padding: 1.5rem 2rem;
+    text-align: center;
+  }
+  .title-bar h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+
+  .content {
+    background: #1e293b;
+    border-radius: 0 0 16px 16px;
+    padding: 2rem;
+    display: flex;
+    gap: 2rem;
+    align-items: flex-start;
+  }
+
+  /* Left: needs list */
+  .needs-list {
+    flex: 0 0 260px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .needs-list h3 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin-bottom: 1rem;
+  }
+  .need-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: #e2e8f0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .need-item:last-child { border-bottom: none; }
+  .need-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-1 { background: #3b82f6; }
+  .dot-2 { background: #8b5cf6; }
+  .dot-3 { background: #22c55e; }
+  .dot-4 { background: #f59e0b; }
+  .dot-5 { background: #ef4444; }
+
+  /* Right: matrix table */
+  .matrix-wrap {
+    flex: 1;
+    overflow-x: auto;
+  }
+  .matrix-wrap h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 0.75rem;
+    text-align: center;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  thead th {
+    background: #1e3a5f;
+    color: #fff;
+    font-weight: 600;
+    padding: 0.7rem 0.8rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  thead th:first-child {
+    text-align: left;
+    border-radius: 8px 0 0 0;
+  }
+  thead th:last-child {
+    border-radius: 0 8px 0 0;
+  }
+
+  .sub-header th {
+    background: #263a56;
+    color: #94a3b8;
+    font-weight: 500;
+    font-size: 0.78rem;
+    padding: 0.4rem 0.6rem;
+    text-align: center;
+    border-bottom: 2px solid #334155;
+  }
+
+  tbody td {
+    padding: 0.65rem 0.8rem;
+    text-align: center;
+    border-bottom: 1px solid #334155;
+    color: #cbd5e1;
+  }
+  tbody td:first-child {
+    text-align: left;
+    font-weight: 500;
+    color: #e2e8f0;
+  }
+  tbody td:nth-child(2) {
+    color: #94a3b8;
+    font-weight: 600;
+  }
+
+  .wtd { font-weight: 700; }
+  .wtd-manual { color: #94a3b8; }
+  .wtd-sensor { color: #22c55e; }
+
+  .totals td {
+    background: #0f172a;
+    border-top: 2px solid #475569;
+    border-bottom: none;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 0.85rem 0.8rem;
+  }
+  .totals td:first-child {
+    border-radius: 0 0 0 8px;
+    color: #f8fafc;
+  }
+
+  .best-badge {
+    display: inline-block;
+    background: #22c55e;
+    color: #0f172a;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    margin-left: 0.4rem;
+    vertical-align: middle;
+    letter-spacing: 0.03em;
+  }
+
+  .note {
+    margin-top: 1rem;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+  .note code {
+    background: #334155;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: #94a3b8;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="title-bar">
+    <h1>Key Customer Needs &mdash; Weighted Decision Matrix</h1>
+  </div>
+  <div class="content">
+
+    <div class="needs-list">
+      <h3>Customer Needs</h3>
+      <div class="need-item"><span class="need-dot dot-1"></span> Accurate Wait Time Estimation</div>
+      <div class="need-item"><span class="need-dot dot-2"></span> Real-Time Updates</div>
+      <div class="need-item"><span class="need-dot dot-3"></span> Reliable &amp; Stable</div>
+      <div class="need-item"><span class="need-dot dot-4"></span> Easy to Use Display</div>
+      <div class="need-item"><span class="need-dot dot-5"></span> Low Cost Solution</div>
+    </div>
+
+    <div class="matrix-wrap">
+      <h3>Customer Needs Analysis</h3>
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Need</th>
+            <th rowspan="2">Weight</th>
+            <th colspan="2">Manual Entry</th>
+            <th colspan="2">Camera, Sensor &amp; Pi</th>
+          </tr>
+          <tr class="sub-header">
+            <th>Score</th><th>Wtd</th>
+            <th>Score</th><th>Wtd</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 0.30 x 40 = 12.0 | 0.30 x 90 = 27.0 -->
+          <tr>
+            <td>Accurate Wait Time Estimation</td>
+            <td>30%</td>
+            <td>40</td><td class="wtd wtd-manual">12.0</td>
+            <td>90</td><td class="wtd wtd-sensor">27.0</td>
+          </tr>
+          <!-- 0.25 x 30 = 7.5 | 0.25 x 85 = 21.3 -->
+          <tr>
+            <td>Real-Time Updates</td>
+            <td>25%</td>
+            <td>30</td><td class="wtd wtd-manual">7.5</td>
+            <td>85</td><td class="wtd wtd-sensor">21.3</td>
+          </tr>
+          <!-- 0.20 x 50 = 10.0 | 0.20 x 85 = 17.0 -->
+          <tr>
+            <td>Reliable &amp; Stable</td>
+            <td>20%</td>
+            <td>50</td><td class="wtd wtd-manual">10.0</td>
+            <td>85</td><td class="wtd wtd-sensor">17.0</td>
+          </tr>
+          <!-- 0.15 x 60 = 9.0 | 0.15 x 70 = 10.5 -->
+          <tr>
+            <td>Easy to Use Display</td>
+            <td>15%</td>
+            <td>60</td><td class="wtd wtd-manual">9.0</td>
+            <td>70</td><td class="wtd wtd-sensor">10.5</td>
+          </tr>
+          <!-- 0.10 x 90 = 9.0 | 0.10 x 45 = 4.5 -->
+          <tr>
+            <td>Low Cost Solution</td>
+            <td>10%</td>
+            <td>90</td><td class="wtd wtd-manual">9.0</td>
+            <td>45</td><td class="wtd wtd-sensor">4.5</td>
+          </tr>
+          <!-- 12+7.5+10+9+9 = 47.5 | 27+21.3+17+10.5+4.5 = 80.3 -->
+          <tr class="totals">
+            <td>Total</td>
+            <td>100%</td>
+            <td></td><td class="wtd-manual">47.5</td>
+            <td></td><td class="wtd-sensor">80.3 <span class="best-badge">BEST</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <code>Weighted Score = Weight &times; Score &divide; 100</code> &nbsp;&middot;&nbsp; Scores on a 0&ndash;100 scale
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

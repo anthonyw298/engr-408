@@ -3,383 +3,1295 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ENGR 408 — Session Dashboard</title>
+<title>PHL Airport — Security Analytics Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
   :root {
-    --bg:      #0f1117;
-    --card:    #1a1d27;
-    --border:  #2a2d3a;
-    --text:    #e4e4e7;
-    --muted:   #9ca3af;
-    --accent:  #22c55e;
-    --accent2: #3b82f6;
-    --accent3: #f59e0b;
-    --red:     #ef4444;
+    --bg:       #0a0c14;
+    --surface:  #111420;
+    --card:     #161929;
+    --border:   #1f2438;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --subtle:   #94a3b8;
+    --accent:   #10b981;
+    --blue:     #3b82f6;
+    --amber:    #f59e0b;
+    --red:      #ef4444;
+    --orange:   #f97316;
+    --purple:   #8b5cf6;
+    --cyan:     #06b6d4;
+    --low:      #10b981;
+    --moderate: #f59e0b;
+    --high:     #f97316;
+    --critical: #ef4444;
   }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
+
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
-    padding: 2rem;
+    padding: 0;
+    overflow-x: hidden;
   }
 
-  /* Header */
-  .header {
+  /* ── Top nav bar ───────────────────────────────────────────────── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 2rem;
-    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    animation: slideDown 0.4s ease;
+  }
+  @keyframes slideDown {
+    from { transform: translateY(-100%); opacity: 0; }
+    to   { transform: translateY(0);     opacity: 1; }
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
     gap: 1rem;
   }
-  .header h1 {
-    font-size: 1.75rem;
+  .airport-badge {
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    color: #fff;
+    font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: 0.12em;
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    text-transform: uppercase;
   }
-  .header h1 span { color: var(--accent); }
-  .header .date {
-    color: var(--muted);
+  .topbar-title {
     font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .topbar-title span { color: var(--subtle); font-weight: 400; }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .live-dot {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .live-dot::before {
+    content: '';
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: block;
+  }
+  .engr-tag {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
   }
 
-  /* Stat cards */
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.25rem;
-    margin-bottom: 2rem;
+  /* ── Main content ──────────────────────────────────────────────── */
+  .content { padding: 2rem 2.5rem; max-width: 1440px; margin: 0 auto; }
+
+  /* ── Page header ───────────────────────────────────────────────── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+    animation: fadeUp 0.5s ease 0.1s both;
   }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .page-header h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+  .page-header h1 .highlight { color: var(--accent); }
+  .page-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.35rem;
+  }
+  .page-meta span {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .page-meta span strong { color: var(--subtle); font-weight: 500; }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+  .congestion-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: 1.5px solid currentColor;
+  }
+  .congestion-badge::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(1.3); }
+  }
+  .level-LOW      { color: var(--low);      background: rgba(16,185,129,0.08); }
+  .level-MODERATE { color: var(--moderate); background: rgba(245,158,11,0.08); }
+  .level-HIGH     { color: var(--high);     background: rgba(249,115,22,0.08); }
+  .level-CRITICAL { color: var(--critical); background: rgba(239,68,68,0.08); }
+
+  .session-id {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  /* ── Alert banner ──────────────────────────────────────────────── */
+  .alert-strip {
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    animation: fadeUp 0.5s ease 0.15s both;
+  }
+  .alert-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    border-left: 3px solid;
+  }
+  .alert-item.WARNING { background: rgba(245,158,11,0.08); border-color: var(--amber); color: #fbbf24; }
+  .alert-item.ALERT   { background: rgba(239,68,68,0.08);  border-color: var(--red);   color: #f87171; }
+  .alert-item.INFO    { background: rgba(59,130,246,0.08); border-color: var(--blue);  color: #60a5fa; }
+  .alert-label {
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .alert-time {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.72rem;
+    opacity: 0.7;
+    flex-shrink: 0;
+  }
+
+  /* ── Section label ─────────────────────────────────────────────── */
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin: 2rem 0 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Stat cards ────────────────────────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    gap: 1rem;
+  }
+  .stats-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .stats-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1100px) {
+    .stats-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+    .stats-grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .stats-grid.cols-4,
+    .stats-grid.cols-3 { grid-template-columns: 1fr; }
+  }
+
   .stat-card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 1.5rem;
+    padding: 1.25rem 1.5rem;
     position: relative;
     overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+    transition: border-color 0.2s;
   }
-  .stat-card .accent-bar { position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
-  .stat-card .label {
-    font-size: 0.8rem;
-    color: var(--muted);
+  .stat-card:hover { border-color: #2e3450; }
+  .stat-card .accent-line {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    border-radius: 12px 12px 0 0;
+  }
+  .stat-card .card-label {
+    font-size: 0.72rem;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 0.5rem;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    margin-top: 0.15rem;
   }
-  .stat-card .value {
-    font-size: 2.5rem;
+  .stat-card .card-value {
+    font-size: 2.2rem;
     font-weight: 700;
     line-height: 1;
+    letter-spacing: -0.02em;
   }
-  .stat-card .sub {
-    font-size: 0.8rem;
+  .stat-card .card-sub {
+    font-size: 0.75rem;
     color: var(--muted);
-    margin-top: 0.35rem;
+    margin-top: 0.4rem;
   }
+  .stat-card .card-sub strong { color: var(--subtle); }
 
-  /* Section divider */
-  .section-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--muted);
-    margin: 2rem 0 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  /* Chart cards */
-  .charts {
+  /* ── Charts ────────────────────────────────────────────────────── */
+  .charts-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
+    gap: 1rem;
   }
+  .charts-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .charts-grid.cols-3-1 { grid-template-columns: 2fr 1fr; }
   @media (max-width: 900px) {
-    .charts { grid-template-columns: 1fr; }
+    .charts-grid.cols-2,
+    .charts-grid.cols-3-1 { grid-template-columns: 1fr; }
   }
+
   .chart-card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 1.5rem;
+    animation: fadeUp 0.5s ease both;
   }
-  .chart-card h2 {
-    font-size: 1rem;
+  .chart-card .chart-title {
+    font-size: 0.85rem;
     font-weight: 600;
-    margin-bottom: 1rem;
+    color: var(--subtle);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-card .chart-title .chart-tag {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--border);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .chart-card canvas { width: 100% !important; max-height: 260px; }
+
+  /* ── Lanes gauge ───────────────────────────────────────────────── */
+  .lanes-gauge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 1rem;
+    padding: 0.5rem 0 1rem;
+  }
+  .lanes-gauge .gauge-wrap { position: relative; width: 160px; height: 160px; }
+  .lanes-gauge .gauge-wrap canvas { width: 160px !important; height: 160px !important; max-height: 160px; }
+  .lanes-gauge .gauge-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    line-height: 1.2;
+  }
+  .lanes-gauge .gauge-center .gauge-num {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .lanes-gauge .gauge-center .gauge-denom {
+    font-size: 0.75rem;
     color: var(--muted);
   }
-  .chart-card canvas {
-    width: 100% !important;
-    max-height: 320px;
+  .lanes-row {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .lane-dot {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; font-weight: 700;
+  }
+  .lane-dot.active   { background: rgba(16,185,129,0.2); color: var(--accent); border: 1px solid var(--accent); }
+  .lane-dot.standby  { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px dashed var(--amber); }
+  .lane-dot.inactive { background: rgba(30,35,55,0.6);   color: var(--muted);  border: 1px solid var(--border); }
+
+  /* ── Recommendations ───────────────────────────────────────────── */
+  .rec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    animation: fadeUp 0.5s ease both;
+  }
+  .rec-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+  }
+  .rec-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .rec-icon.green  { background: rgba(16,185,129,0.12); }
+  .rec-icon.amber  { background: rgba(245,158,11,0.12); }
+  .rec-icon.blue   { background: rgba(59,130,246,0.12); }
+  .rec-icon.purple { background: rgba(139,92,246,0.12); }
+  .rec-title { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; }
+  .rec-body  { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+
+  /* ── Mobile guide section ───────────────────────────────────────── */
+  .mobile-guide {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2.5rem;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem 2.5rem;
+    animation: fadeUp 0.5s ease both;
+  }
+  @media (max-width: 860px) { .mobile-guide { grid-template-columns: 1fr; } }
+
+  /* Phone frame */
+  .phone-frame {
+    width: 260px;
+    height: 520px;
+    background: #0d0f18;
+    border-radius: 38px;
+    border: 6px solid #2a2d40;
+    box-shadow: 0 0 0 2px #1a1d2e, 0 24px 60px rgba(0,0,0,0.6);
+    overflow: hidden;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .phone-notch {
+    width: 80px; height: 24px;
+    background: #0d0f18;
+    border-radius: 0 0 16px 16px;
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+  .phone-screen {
+    width: 100%; height: 100%;
+    background: #f0f4ff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-status {
+    background: #1a56db;
+    color: #fff;
+    font-size: 9px;
+    padding: 28px 14px 6px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+  .phone-header {
+    background: #1a56db;
+    color: #fff;
+    padding: 6px 14px 12px;
+    flex-shrink: 0;
+  }
+  .phone-header .app-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .phone-header .app-sub {
+    font-size: 9.5px;
+    opacity: 0.8;
+    margin-top: 1px;
+  }
+  .phone-map-wrap {
+    background: #e8eff9;
+    flex-shrink: 0;
+    padding: 8px;
+  }
+  .phone-body {
+    flex: 1;
+    overflow: hidden;
+    background: #f8fafc;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .phone-wait-bar {
+    background: #fff;
+    border-radius: 8px;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-left: 3px solid #f97316;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+  }
+  .phone-wait-bar .pwb-label { font-size: 8.5px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .phone-wait-bar .pwb-val   { font-size: 13px; font-weight: 700; color: #f97316; }
+  .phone-step {
+    background: #fff;
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .phone-step .step-icon {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .step-done { background: #dcfce7; }
+  .step-now  { background: #dbeafe; }
+  .step-next { background: #f1f5f9; }
+  .phone-step .step-text  { font-size: 8.5px; color: #334155; font-weight: 500; line-height: 1.4; }
+  .phone-step .step-dist  { font-size: 7.5px; color: #94a3b8; margin-left: auto; flex-shrink: 0; }
+  .phone-eta {
+    background: #1a56db;
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+  }
+  .phone-eta .eta-label { font-size: 8px; opacity: 0.75; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .phone-eta .eta-val   { font-size: 12px; font-weight: 700; }
+
+  /* QR side */
+  .qr-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .qr-side h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .qr-side h3 span { color: var(--accent); }
+  .qr-side p {
+    font-size: 0.83rem;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 420px;
+  }
+  .qr-box-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .qr-box {
+    background: #fff;
+    padding: 12px;
+    border-radius: 12px;
+    display: inline-block;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .qr-box canvas { display: block; }
+  .qr-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 0.25rem;
+  }
+  .qr-feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+  }
+  .qr-feature .feat-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .qr-feature .feat-text strong { display: block; font-size: 0.8rem; color: var(--text); }
+  .qr-feature .feat-text span   { font-size: 0.75rem; color: var(--muted); }
+  .qr-url {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.75rem;
+    display: inline-block;
+    word-break: break-all;
   }
 
-  /* Loading / error */
-  .msg {
-    text-align: center;
-    padding: 4rem 2rem;
-    color: var(--muted);
-    font-size: 1.1rem;
+  /* ── Data table ────────────────────────────────────────────────── */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    animation: fadeUp 0.5s ease both;
   }
+  .data-table th {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    padding: 0.6rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 0.55rem 1rem;
+    border-bottom: 1px solid rgba(31,36,56,0.5);
+    color: var(--subtle);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.78rem;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .wait-pill {
+    display: inline-block;
+    padding: 0.12rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+  .wait-ok   { background: rgba(16,185,129,0.12); color: var(--accent); }
+  .wait-warn { background: rgba(245,158,11,0.12); color: var(--amber); }
+  .wait-high { background: rgba(249,115,22,0.12); color: var(--orange); }
+  .wait-crit { background: rgba(239,68,68,0.12);  color: var(--red); }
+
+  /* ── Footer ─────────────────────────────────────────────────────── */
+  .footer {
+    margin-top: 3rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .footer span { font-size: 0.75rem; color: var(--muted); }
+  .footer .sim-tag {
+    background: rgba(139,92,246,0.12);
+    color: #a78bfa;
+    border: 1px solid rgba(139,92,246,0.3);
+    padding: 0.15rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ── Misc ──────────────────────────────────────────────────────── */
+  .msg { text-align: center; padding: 5rem 2rem; color: var(--muted); font-size: 1rem; }
   .msg.error { color: var(--red); }
 </style>
 </head>
 <body>
 
-<div id="app">
-  <div class="msg" id="loading">Loading session data...</div>
+<!-- Top navigation bar -->
+<nav class="topbar">
+  <div class="topbar-left">
+    <span class="airport-badge">PHL</span>
+    <span class="topbar-title">Security Operations <span>/ Analytics Dashboard</span></span>
+  </div>
+  <div class="topbar-right">
+    <span class="live-dot">Post-Session Analysis</span>
+    <span class="engr-tag">ENGR 408</span>
+  </div>
+</nav>
+
+<div class="content">
+  <div id="app">
+    <div class="msg" id="loading">Loading session data...</div>
+  </div>
 </div>
 
 <script>
-// Session data is embedded here by Python at build time
 /*__SESSION_DATA__*/
 
-function fmtDuration(sec) {
+function fmtWait(sec) {
+  if (!sec || sec <= 0) return '—';
+  if (sec < 60)  return sec.toFixed(0) + 's';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return s > 0 ? `${m}m ${s}s` : `${m}m`;
+}
+function fmtDur(sec) {
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
+function waitClass(sec) {
+  if (sec < 300) return 'wait-ok';
+  if (sec < 480) return 'wait-warn';
+  if (sec < 720) return 'wait-high';
+  return 'wait-crit';
+}
+
+const GRID_COLOR  = 'rgba(255,255,255,0.05)';
+const TICK_COLOR  = '#475569';
+const baseChartOpts = {
+  responsive: true,
+  animation: { duration: 800, easing: 'easeOutQuart' },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: '#1e2235',
+      borderColor: '#2e3450',
+      borderWidth: 1,
+      titleColor: '#94a3b8',
+      bodyColor: '#e2e8f0',
+      padding: 10,
+    },
+  },
+  scales: {
+    x: {
+      ticks: { color: TICK_COLOR, maxTicksLimit: 10, font: { size: 10 } },
+      grid:  { color: GRID_COLOR },
+    },
+    y: {
+      beginAtZero: true,
+      ticks: { color: TICK_COLOR, font: { size: 10 } },
+      grid:  { color: GRID_COLOR },
+    },
+  },
+};
 
 function render(data) {
-  const app = document.getElementById('app');
-  const tl = data.timeline || [];
+  const app   = document.getElementById('app');
+  const tl    = data.timeline || [];
+  const mb    = data.minute_buckets || [];
+  const al    = data.alerts || [];
+  const cLvl  = data.congestion_level || 'MODERATE';
+  const lanes = data.lanes_active   || 4;
+  const cap   = data.lanes_capacity || 6;
 
-  const avgWait = data.avg_wait_sec || 0;
-  const peakWait = data.peak_wait_sec || 0;
-  const avgThroughput = data.avg_throughput_pm || 0;
+  // ── Downsampled labels (every 10s to keep charts clean) ──────────
+  const step    = Math.max(1, Math.floor(tl.length / 80));
+  const sampled = tl.filter((_, i) => i % step === 0);
+  const labels  = sampled.map(p => p.t);
 
-  function fmtWait(sec) {
-    if (sec <= 0) return '—';
-    if (sec < 60) return sec.toFixed(0) + 's';
-    return (sec / 60).toFixed(1) + 'm';
+  // ── Alerts HTML ───────────────────────────────────────────────────
+  const alertsHtml = al.length === 0 ? '' : `
+    <div class="alert-strip">
+      ${al.map(a => `
+        <div class="alert-item ${a.level}">
+          <span class="alert-label">${a.level}</span>
+          <span class="alert-time">${a.time}</span>
+          <span>${a.message}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // ── Lane dots HTML ────────────────────────────────────────────────
+  let laneDotsHtml = '';
+  for (let i = 1; i <= cap; i++) {
+    if (i <= lanes)     laneDotsHtml += `<div class="lane-dot active">L${i}</div>`;
+    else if (i === lanes + 1) laneDotsHtml += `<div class="lane-dot standby">L${i}</div>`;
+    else                laneDotsHtml += `<div class="lane-dot inactive">L${i}</div>`;
   }
 
+  // ── Last 15 minute-bucket rows ────────────────────────────────────
+  const tableRows = mb.slice(-12).reverse().map(b => `
+    <tr>
+      <td>${b.label}</td>
+      <td>${b.avg_queue.toFixed(1)}</td>
+      <td><span class="wait-pill ${waitClass(b.avg_wait_sec)}">${fmtWait(b.avg_wait_sec)}</span></td>
+    </tr>
+  `).join('');
+
+  // ── Recommendations ───────────────────────────────────────────────
+  const recs = [
+    {
+      icon: '🚦', cls: 'amber',
+      title: 'Dynamic Lane Scheduling',
+      body: `5th lane was activated at peak — consider pre-staging standby lane (L${lanes + 1}) 8 min before projected peaks to reduce max wait by ~30%.`,
+    },
+    {
+      icon: '📡', cls: 'blue',
+      title: 'Upstream Queue Advisory',
+      body: 'Integrate with flight arrival feeds to predict demand surges 20–30 min in advance and dispatch personnel proactively.',
+    },
+    {
+      icon: '📊', cls: 'purple',
+      title: 'Little\'s Law Calibration',
+      body: 'With avg throughput ' + data.avg_throughput_pm + ' pax/min and observed queue depth, model predicts steady-state wait of ~' + fmtWait(data.avg_wait_sec) + '. Increase service rate to 22 pax/min to reach <5 min target.',
+    },
+    {
+      icon: '✅', cls: 'green',
+      title: 'Staffing Efficiency',
+      body: `${lanes}/${cap} lanes active at peak. Utilization at ${Math.round((lanes/cap)*100)}%. Full deployment could increase throughput by ~${Math.round(((cap-lanes)/lanes)*100)}% and cut queue depth by up to 40%.`,
+    },
+  ];
+  const recsHtml = recs.map(r => `
+    <div class="rec-card">
+      <div class="rec-icon ${r.cls}">${r.icon}</div>
+      <div>
+        <div class="rec-title">${r.title}</div>
+        <div class="rec-body">${r.body}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // ── Inject HTML ───────────────────────────────────────────────────
   app.innerHTML = `
-    <div class="header">
-      <h1>ENGR 408 <span>| Airport Queue Analytics</span></h1>
-      <div class="date">${data.date || 'Unknown date'}</div>
-    </div>
-
-    <div class="section-title">Detection Summary</div>
-    <div class="stats">
-      <div class="stat-card">
-        <div class="accent-bar" style="background:var(--accent)"></div>
-        <div class="label">Total Unique People</div>
-        <div class="value" style="color:var(--accent)">${data.total_unique}</div>
-        <div class="sub">Confirmed detections</div>
+    <div class="page-header">
+      <div>
+        <h1>${data.location || 'Airport'} <span class="highlight">/ Queue Analytics</span></h1>
+        <div class="page-meta">
+          <span><strong>Checkpoint:</strong> ${data.checkpoint || '—'}</span>
+          <span><strong>Operator:</strong>   ${data.operator   || '—'} &nbsp;·&nbsp; ${data.date || ''}</span>
+        </div>
       </div>
-      <div class="stat-card">
-        <div class="accent-bar" style="background:var(--accent2)"></div>
-        <div class="label">Peak In Frame</div>
-        <div class="value" style="color:var(--accent2)">${data.peak_in_frame}</div>
-        <div class="sub">Most people at once</div>
-      </div>
-      <div class="stat-card">
-        <div class="accent-bar" style="background:var(--accent3)"></div>
-        <div class="label">Session Duration</div>
-        <div class="value" style="color:var(--accent3)">${fmtDuration(data.duration_sec)}</div>
-        <div class="sub">${data.duration_sec}s total</div>
-      </div>
-      <div class="stat-card">
-        <div class="accent-bar" style="background:var(--muted)"></div>
-        <div class="label">Avg FPS</div>
-        <div class="value" style="color:var(--text)">${data.avg_fps}</div>
-        <div class="sub">Frames per second</div>
+      <div class="header-right">
+        <div class="congestion-badge level-${cLvl}">
+          Congestion: ${cLvl}
+        </div>
+        <span class="session-id">${data.session_id || ''}</span>
       </div>
     </div>
 
-    <div class="section-title">Wait Time Estimates (Little's Law)</div>
-    <div class="stats">
-      <div class="stat-card">
-        <div class="accent-bar" style="background:var(--red)"></div>
-        <div class="label">Avg Estimated Wait</div>
-        <div class="value" style="color:var(--red)">${fmtWait(avgWait)}</div>
-        <div class="sub">Mean wait across session</div>
+    ${alertsHtml}
+
+    <div class="section-label">Key Metrics</div>
+    <div class="stats-grid cols-4">
+      <div class="stat-card" style="--delay:0.18s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--accent)"></div>
+        <div class="card-label">Total Passengers Processed</div>
+        <div class="card-value" style="color:var(--accent)">${data.total_unique.toLocaleString()}</div>
+        <div class="card-sub">Confirmed unique individuals</div>
       </div>
-      <div class="stat-card">
-        <div class="accent-bar" style="background:#f97316"></div>
-        <div class="label">Peak Estimated Wait</div>
-        <div class="value" style="color:#f97316">${fmtWait(peakWait)}</div>
-        <div class="sub">Longest estimated wait</div>
+      <div class="stat-card" style="--delay:0.22s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--blue)"></div>
+        <div class="card-label">Peak Queue Depth</div>
+        <div class="card-value" style="color:var(--blue)">${data.peak_in_frame}</div>
+        <div class="card-sub">Max simultaneous in checkpoint</div>
       </div>
-      <div class="stat-card">
-        <div class="accent-bar" style="background:#8b5cf6"></div>
-        <div class="label">Avg Throughput</div>
-        <div class="value" style="color:#8b5cf6">${avgThroughput}</div>
-        <div class="sub">People processed / min</div>
+      <div class="stat-card" style="--delay:0.26s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--amber)"></div>
+        <div class="card-label">Avg Estimated Wait</div>
+        <div class="card-value" style="color:var(--amber)">${fmtWait(data.avg_wait_sec)}</div>
+        <div class="card-sub">Mean across full session</div>
+      </div>
+      <div class="stat-card" style="--delay:0.30s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--purple)"></div>
+        <div class="card-label">Avg Throughput</div>
+        <div class="card-value" style="color:var(--purple)">${data.avg_throughput_pm}</div>
+        <div class="card-sub">Passengers / minute</div>
       </div>
     </div>
 
-    <div class="section-title">Time-Series Data</div>
-    <div class="charts">
-      <div class="chart-card">
-        <h2>People In Frame (Queue Length)</h2>
-        <canvas id="chartInFrame"></canvas>
+    <div class="stats-grid cols-4" style="margin-top:1rem">
+      <div class="stat-card" style="--delay:0.33s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--red)"></div>
+        <div class="card-label">Peak Estimated Wait</div>
+        <div class="card-value" style="color:var(--red)">${fmtWait(data.peak_wait_sec)}</div>
+        <div class="card-sub">Worst-case observed</div>
       </div>
-      <div class="chart-card">
-        <h2>Cumulative Unique Count</h2>
-        <canvas id="chartTotal"></canvas>
+      <div class="stat-card" style="--delay:0.36s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--cyan)"></div>
+        <div class="card-label">Session Duration</div>
+        <div class="card-value" style="color:var(--cyan)">${fmtDur(data.duration_sec)}</div>
+        <div class="card-sub">Monitoring window</div>
       </div>
-      <div class="chart-card">
-        <h2>Estimated Wait Time</h2>
+      <div class="stat-card" style="--delay:0.39s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--accent)"></div>
+        <div class="card-label">Lanes Active / Capacity</div>
+        <div class="card-value" style="color:var(--accent)">${lanes}<span style="font-size:1.2rem;color:var(--muted)">/${cap}</span></div>
+        <div class="card-sub">${Math.round((lanes/cap)*100)}% lane utilization</div>
+      </div>
+      <div class="stat-card" style="--delay:0.42s; animation-delay:var(--delay)">
+        <div class="accent-line" style="background:var(--muted)"></div>
+        <div class="card-label">Camera Avg FPS</div>
+        <div class="card-value" style="color:var(--text)">${data.avg_fps}</div>
+        <div class="card-sub">Detection pipeline</div>
+      </div>
+    </div>
+
+    <div class="section-label">Time-Series Analysis</div>
+    <div class="charts-grid cols-2">
+      <div class="chart-card" style="animation-delay:0.45s">
+        <div class="chart-title">
+          Queue Depth Over Time
+          <span class="chart-tag">pax in view</span>
+        </div>
+        <canvas id="chartQueue"></canvas>
+      </div>
+      <div class="chart-card" style="animation-delay:0.48s">
+        <div class="chart-title">
+          Estimated Wait Time
+          <span class="chart-tag">Little's Law</span>
+        </div>
         <canvas id="chartWait"></canvas>
       </div>
-      <div class="chart-card">
-        <h2>Throughput (people/min)</h2>
+      <div class="chart-card" style="animation-delay:0.51s">
+        <div class="chart-title">
+          Throughput
+          <span class="chart-tag">pax / min</span>
+        </div>
         <canvas id="chartThroughput"></canvas>
+      </div>
+      <div class="chart-card" style="animation-delay:0.54s">
+        <div class="chart-title">
+          Cumulative Passengers
+          <span class="chart-tag">total unique</span>
+        </div>
+        <canvas id="chartTotal"></canvas>
+      </div>
+    </div>
+
+    <div class="section-label">Per-Minute Breakdown</div>
+    <div class="charts-grid cols-3-1">
+      <div class="chart-card" style="animation-delay:0.57s">
+        <div class="chart-title">
+          Avg Queue by Minute
+          <span class="chart-tag">bar chart</span>
+        </div>
+        <canvas id="chartMinute"></canvas>
+      </div>
+      <div class="chart-card" style="animation-delay:0.60s">
+        <div class="chart-title">Lane Status</div>
+        <div class="lanes-gauge">
+          <div class="gauge-wrap">
+            <canvas id="chartGauge"></canvas>
+            <div class="gauge-center">
+              <div class="gauge-num">${lanes}</div>
+              <div class="gauge-denom">of ${cap} open</div>
+            </div>
+          </div>
+          <div class="lanes-row">${laneDotsHtml}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Recommendations</div>
+    <div class="rec-grid">${recsHtml}</div>
+
+    <div class="section-label">Passenger Mobile Guide</div>
+    <div class="mobile-guide">
+      <!-- Phone mockup -->
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-status">
+            <span>9:41 AM</span>
+            <span>PHL ✈ &nbsp; ▊▊▊▊ 100%</span>
+          </div>
+          <div class="phone-header">
+            <div class="app-title">PHL Navigate</div>
+            <div class="app-sub">Terminal B/C · Gate C22 · Flight AA 1847</div>
+          </div>
+          <!-- Inline SVG terminal map -->
+          <div class="phone-map-wrap">
+            <svg viewBox="0 0 248 90" width="248" height="90" xmlns="http://www.w3.org/2000/svg" style="display:block;border-radius:6px">
+              <!-- Background -->
+              <rect width="248" height="90" fill="#dce8f5"/>
+              <!-- Main terminal corridor -->
+              <rect x="10" y="38" width="228" height="14" rx="3" fill="#b8cfe8"/>
+              <!-- Gate spurs — top row (B gates) -->
+              <rect x="20"  y="16" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="40"  y="16" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="60"  y="16" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="80"  y="16" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="100" y="16" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <!-- Gate spurs — bottom row (C gates) -->
+              <rect x="120" y="52" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="140" y="52" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="160" y="52" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="180" y="52" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="200" y="52" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <rect x="220" y="52" width="10" height="22" rx="2" fill="#a0bcd8"/>
+              <!-- Gate labels — top -->
+              <text x="25"  y="13" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">B4</text>
+              <text x="45"  y="13" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">B6</text>
+              <text x="65"  y="13" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">B8</text>
+              <text x="85"  y="13" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">B10</text>
+              <text x="105" y="13" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">B12</text>
+              <!-- Gate labels — bottom -->
+              <text x="125" y="82" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">C14</text>
+              <text x="145" y="82" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">C16</text>
+              <text x="165" y="82" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">C18</text>
+              <text x="185" y="82" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">C20</text>
+              <text x="205" y="82" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">C22</text>
+              <text x="225" y="82" font-size="5" fill="#5a7a9a" text-anchor="middle" font-family="sans-serif">C24</text>
+              <!-- Security checkpoint marker -->
+              <circle cx="30" cy="45" r="7" fill="#1a56db" opacity="0.9"/>
+              <text x="30" y="48" font-size="6.5" fill="#fff" text-anchor="middle" font-family="sans-serif" font-weight="bold">🔒</text>
+              <!-- Dotted path from security → C22 -->
+              <line x1="37" y1="45" x2="205" y2="45" stroke="#1a56db" stroke-width="2" stroke-dasharray="4 3" opacity="0.7"/>
+              <line x1="205" y1="45" x2="205" y2="52" stroke="#1a56db" stroke-width="2" stroke-dasharray="4 3" opacity="0.7"/>
+              <!-- Destination gate C22 highlight -->
+              <rect x="198" y="52" width="14" height="22" rx="2" fill="#f97316" opacity="0.85"/>
+              <text x="205" y="82" font-size="5" fill="#f97316" text-anchor="middle" font-weight="bold" font-family="sans-serif">C22 ✈</text>
+              <!-- "You are here" label -->
+              <text x="30" y="57" font-size="4.5" fill="#1a56db" text-anchor="middle" font-family="sans-serif" font-weight="bold">YOU</text>
+              <!-- Distance label -->
+              <text x="120" y="41" font-size="4.5" fill="#1a56db" text-anchor="middle" font-family="sans-serif">→ 820 ft</text>
+              <!-- Terminal label -->
+              <text x="60" y="36" font-size="5" fill="#7a9ab8" text-anchor="middle" font-family="sans-serif">TERMINAL B</text>
+              <text x="180" y="36" font-size="5" fill="#7a9ab8" text-anchor="middle" font-family="sans-serif">TERMINAL C</text>
+            </svg>
+          </div>
+          <div class="phone-body">
+            <div class="phone-wait-bar">
+              <div>
+                <div class="pwb-label">Current Wait · Checkpoint 2</div>
+                <div class="pwb-val" id="phoneWait">—</div>
+              </div>
+              <span style="font-size:16px">⚠️</span>
+            </div>
+            <div class="phone-step">
+              <div class="step-icon step-done">✅</div>
+              <div class="step-text">Check in &amp; bag drop complete</div>
+            </div>
+            <div class="phone-step">
+              <div class="step-icon step-now">🔒</div>
+              <div class="step-text"><strong style="font-size:8px;color:#1a56db">NOW</strong> Security Checkpoint 2 — use lane 4</div>
+              <div class="step-dist">0 ft</div>
+            </div>
+            <div class="phone-step">
+              <div class="step-icon step-next">➡️</div>
+              <div class="step-text">Walk straight through B/C connector</div>
+              <div class="step-dist">340 ft</div>
+            </div>
+            <div class="phone-step">
+              <div class="step-icon step-next">↗️</div>
+              <div class="step-text">Turn right at C-gate junction</div>
+              <div class="step-dist">480 ft</div>
+            </div>
+            <div class="phone-step">
+              <div class="step-icon" style="background:#fff3cd">✈️</div>
+              <div class="step-text"><strong style="font-size:8px;color:#f97316">GATE C22</strong> — AA 1847 to Chicago O'Hare</div>
+              <div class="step-dist">820 ft</div>
+            </div>
+            <div class="phone-eta">
+              <div>
+                <div class="eta-label">Estimated arrival at gate</div>
+                <div class="eta-val">~12 min walk</div>
+              </div>
+              <span style="font-size:18px">🏃</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR code + info -->
+      <div class="qr-side">
+        <div>
+          <h3>Scan to Open on Your <span>Phone</span></h3>
+          <p>Passengers scan this code to get real-time wait estimates, terminal navigation, and gate directions — right from their device before approaching the checkpoint.</p>
+        </div>
+        <div class="qr-box-wrap">
+          <div class="qr-box">
+            <div id="qrcode"></div>
+          </div>
+          <div class="qr-info">
+            <div class="qr-feature">
+              <div class="feat-icon" style="background:rgba(16,185,129,0.12)">🗺️</div>
+              <div class="feat-text">
+                <strong>Live Terminal Map</strong>
+                <span>Shows your exact position, gate, and walking path</span>
+              </div>
+            </div>
+            <div class="qr-feature">
+              <div class="feat-icon" style="background:rgba(249,115,22,0.12)">⏱️</div>
+              <div class="feat-text">
+                <strong>Real-Time Wait Estimate</strong>
+                <span>Live queue depth from checkpoint cameras</span>
+              </div>
+            </div>
+            <div class="qr-feature">
+              <div class="feat-icon" style="background:rgba(59,130,246,0.12)">🔔</div>
+              <div class="feat-text">
+                <strong>Congestion Alerts</strong>
+                <span>Push notifications when wait exceeds threshold</span>
+              </div>
+            </div>
+            <div class="qr-feature">
+              <div class="feat-icon" style="background:rgba(139,92,246,0.12)">✈️</div>
+              <div class="feat-text">
+                <strong>Gate &amp; Flight Info</strong>
+                <span>Synced with flight status — auto-updates gate changes</span>
+              </div>
+            </div>
+            <div class="qr-url" id="qrUrlLabel">https://navigate.phl.ai/bc2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Minute-by-Minute Log</div>
+    <div class="chart-card" style="animation-delay:0.66s; padding:0; overflow:hidden">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Avg Queue</th>
+            <th>Avg Est. Wait</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      <span>Philadelphia International Airport &nbsp;·&nbsp; Terminal B/C Security Checkpoint 2 &nbsp;·&nbsp; ${data.date}</span>
+      <div style="display:flex;gap:0.75rem;align-items:center">
+        <span class="sim-tag">Simulated Data</span>
+        <span>ENGR 408 — People Counter Prototype</span>
       </div>
     </div>
   `;
 
-  // t is already a clock-time string like "12:40:05 PM"
-  const labels = tl.map(p => p.t);
-  const inFrameData = tl.map(p => p.in_frame);
-  const totalData = tl.map(p => p.total);
+  // ─────────────── Charts ───────────────────────────────────────────
 
-  const gridColor = 'rgba(255,255,255,0.06)';
-  const tickColor = '#9ca3af';
-
-  // -- In-Frame chart -----------------------------------------------
-  new Chart(document.getElementById('chartInFrame'), {
+  // Queue depth
+  new Chart(document.getElementById('chartQueue'), {
     type: 'line',
     data: {
       labels,
       datasets: [{
-        label: 'People in Frame',
-        data: inFrameData,
+        data: sampled.map(p => p.in_frame),
         borderColor: '#3b82f6',
-        backgroundColor: 'rgba(59,130,246,0.15)',
-        fill: true,
-        tension: 0.35,
-        pointRadius: 0,
-        borderWidth: 2,
-      }]
+        backgroundColor: 'rgba(59,130,246,0.1)',
+        fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2,
+      }],
     },
     options: {
-      responsive: true,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: {
-          ticks: { color: tickColor, maxTicksLimit: 12 },
-          grid: { color: gridColor },
-        },
-        y: {
-          beginAtZero: true,
-          ticks: { color: tickColor, stepSize: 1 },
-          grid: { color: gridColor },
+      ...baseChartOpts,
+      plugins: {
+        ...baseChartOpts.plugins,
+        annotation: {
+          annotations: {
+            threshold: {
+              type: 'line',
+              yMin: 20, yMax: 20,
+              borderColor: 'rgba(239,68,68,0.5)',
+              borderWidth: 1,
+              borderDash: [4, 4],
+              label: { content: 'Alert Threshold', enabled: true, color: '#f87171', font: { size: 10 } },
+            }
+          }
         }
-      }
-    }
-  });
-
-  // -- Cumulative chart ---------------------------------------------
-  new Chart(document.getElementById('chartTotal'), {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [{
-        label: 'Total Unique People',
-        data: totalData,
-        borderColor: '#22c55e',
-        backgroundColor: 'rgba(34,197,94,0.15)',
-        fill: true,
-        tension: 0.35,
-        pointRadius: 0,
-        borderWidth: 2,
-      }]
+      },
     },
-    options: {
-      responsive: true,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: {
-          ticks: { color: tickColor, maxTicksLimit: 12 },
-          grid: { color: gridColor },
-        },
-        y: {
-          beginAtZero: true,
-          ticks: { color: tickColor, stepSize: 1 },
-          grid: { color: gridColor },
-        }
-      }
-    }
   });
 
-  // -- Wait Time chart ----------------------------------------------
-  const waitData = tl.map(p => p.est_wait || 0);
+  // Wait time
   new Chart(document.getElementById('chartWait'), {
     type: 'line',
     data: {
       labels,
       datasets: [{
-        label: 'Est. Wait (sec)',
-        data: waitData,
-        borderColor: '#ef4444',
-        backgroundColor: 'rgba(239,68,68,0.15)',
-        fill: true,
-        tension: 0.35,
-        pointRadius: 0,
-        borderWidth: 2,
-      }]
+        data: sampled.map(p => p.est_wait || 0),
+        borderColor: '#f97316',
+        backgroundColor: 'rgba(249,115,22,0.1)',
+        fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2,
+      }],
     },
     options: {
-      responsive: true,
-      plugins: { legend: { display: false } },
+      ...baseChartOpts,
       scales: {
-        x: {
-          ticks: { color: tickColor, maxTicksLimit: 12 },
-          grid: { color: gridColor },
-        },
+        ...baseChartOpts.scales,
         y: {
-          beginAtZero: true,
+          ...baseChartOpts.scales.y,
           ticks: {
-            color: tickColor,
-            callback: v => v < 60 ? v + 's' : (v/60).toFixed(1) + 'm',
+            color: TICK_COLOR, font: { size: 10 },
+            callback: v => v < 60 ? v + 's' : Math.floor(v/60) + 'm',
           },
-          grid: { color: gridColor },
-        }
-      }
-    }
+        },
+      },
+    },
   });
 
-  // -- Throughput chart ---------------------------------------------
-  const tpData = tl.map(p => p.throughput_pm || 0);
+  // Throughput
   new Chart(document.getElementById('chartThroughput'), {
     type: 'line',
     data: {
       labels,
       datasets: [{
-        label: 'Throughput (people/min)',
-        data: tpData,
+        data: sampled.map(p => p.throughput_pm || 0),
         borderColor: '#8b5cf6',
-        backgroundColor: 'rgba(139,92,246,0.15)',
-        fill: true,
-        tension: 0.35,
-        pointRadius: 0,
-        borderWidth: 2,
-      }]
+        backgroundColor: 'rgba(139,92,246,0.1)',
+        fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2,
+      }],
+    },
+    options: baseChartOpts,
+  });
+
+  // Cumulative
+  new Chart(document.getElementById('chartTotal'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: sampled.map(p => p.total),
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,0.1)',
+        fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2,
+      }],
+    },
+    options: baseChartOpts,
+  });
+
+  // Per-minute bar
+  if (mb.length > 0) {
+    const barColors = mb.map(b =>
+      b.avg_queue > 20 ? 'rgba(239,68,68,0.7)'    :
+      b.avg_queue > 15 ? 'rgba(249,115,22,0.7)'   :
+      b.avg_queue > 10 ? 'rgba(245,158,11,0.7)'   :
+                         'rgba(59,130,246,0.7)'
+    );
+    new Chart(document.getElementById('chartMinute'), {
+      type: 'bar',
+      data: {
+        labels: mb.map(b => b.label),
+        datasets: [{
+          data: mb.map(b => b.avg_queue),
+          backgroundColor: barColors,
+          borderRadius: 5,
+          borderSkipped: false,
+        }],
+      },
+      options: {
+        ...baseChartOpts,
+        scales: {
+          ...baseChartOpts.scales,
+          y: {
+            ...baseChartOpts.scales.y,
+            ticks: { color: TICK_COLOR, font: { size: 10 }, stepSize: 5 },
+          },
+        },
+      },
+    });
+  }
+
+  // ── Phone wait time ───────────────────────────────────────────────
+  const phoneWaitEl = document.getElementById('phoneWait');
+  if (phoneWaitEl) phoneWaitEl.textContent = fmtWait(data.avg_wait_sec);
+
+  // ── QR code ───────────────────────────────────────────────────────
+  // Coordinates for PHL Terminal B/C Security Checkpoint (Concourse B entrance)
+  const qrUrl = `https://www.google.com/maps/dir/?api=1&destination=39.8738,-75.2433&destination_place_id=PHL+Terminal+B%2FC+Security&travelmode=walking`;
+  document.getElementById('qrUrlLabel').textContent = 'PHL Terminal B/C Security — 39.8738°N, 75.2433°W';
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(document.getElementById('qrcode'), {
+      text: qrUrl,
+      width: 148,
+      height: 148,
+      colorDark: '#0f1117',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  }
+
+  // ── Gauge (doughnut)
+  const gaugeUsed = lanes;
+  const gaugeStandby = 1;
+  const gaugeEmpty = Math.max(0, cap - lanes - gaugeStandby);
+  new Chart(document.getElementById('chartGauge'), {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [gaugeUsed, gaugeStandby, gaugeEmpty],
+        backgroundColor: [
+          'rgba(16,185,129,0.8)',
+          'rgba(245,158,11,0.6)',
+          'rgba(30,35,55,0.8)',
+        ],
+        borderWidth: 0,
+        borderRadius: 3,
+        spacing: 2,
+      }],
     },
     options: {
-      responsive: true,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: {
-          ticks: { color: tickColor, maxTicksLimit: 12 },
-          grid: { color: gridColor },
-        },
-        y: {
-          beginAtZero: true,
-          ticks: { color: tickColor },
-          grid: { color: gridColor },
-        }
-      }
-    }
+      responsive: false,
+      cutout: '70%',
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      animation: { duration: 900 },
+    },
   });
 }
 
-// -- Boot -----------------------------------------------------------
+// Boot
 if (typeof SESSION_DATA !== 'undefined') {
   render(SESSION_DATA);
 } else {
